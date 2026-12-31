@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><title>Nora Bay</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Nora Bay">
+<meta name="description" content="Explore nine islands with Nora, try a hands-on experiment and collect ideas to revisit. A learning adventure from kindergarten to high school.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval' 'self'; img-src data: blob: 'self'; font-src data:; media-src data: 'self'; connect-src 'self'; frame-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="./icon-192.png">
+<link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon.png">
+<meta name="application-name" content="Nora Bay"><meta name="nora-build" content="4.1"><meta name="google" content="notranslate">
+<link rel="preload" href="./Art/nora-wave.webp" as="image"><link rel="preload" href="./Art/coast.webp" as="image"></head>
+<body>
+<style>
+#bayStart{position:fixed;inset:0;z-index:2147483646;background:linear-gradient(#def3ff,#fff 76%);color:#163d67;font:500 1rem/1.5 system-ui,sans-serif;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:1rem}
+#bayStart img{width:min(155px,32vw,30vh);height:auto;object-fit:contain}
+#bayStart b{font-size:clamp(1.7rem,5vw,2.1rem);letter-spacing:-.04em}
+#bayStart p{margin:.45rem 0 1rem;color:#355779}
+#bayStart i{width:128px;border-radius:4px;overflow:hidden;background:#d8eaf9}
+#bayStart i:before{display:block;content:'';background:#1973ca;width:var(--bay-progress,0%);height:5px;border-radius:4px;transition:width .18s}
+#bayStart a{display:inline-block;padding:.65rem 1.3rem;background:#1262b2;color:#fff;text-decoration:none;border-radius:15px}
+#bayStart [hidden]{display:none}
+
+@media(prefers-reduced-motion:reduce){#bayStart i:before{transition:none}}
+</style>
+<div id="bayStart" role="status"><img alt="" src="./Art/nora-wave.webp"><b>Nora Bay</b><p>Loading lessons…</p><i></i><a hidden href="./">Try again</a></div>
+
+<a href="#main" class="skip">Skip to content</a><div role="alert" id="unsaved" hidden>Storage unavailable. Progress may be lost on exit.</div>
+<header></header><main id="main" tabindex="-1"></main>
+<dialog aria-labelledby="dialogTitle"></dialog><div role="status" id="toast" hidden></div>
+
+<script src="./inflate-c3b34f2e9f5e74d4.js"></script>
+<script>
+(async()=>{
+ const view=document.getElementById('bayStart')
+ const l=(navigator.languages||[navigator.language]).find(l=>/^(en|es|zh)/i.test(l))||'en'
+ const labels=/^zh/i.test(l)?['正在加载课程','课程加载失败，请检查网络连接。','重新加载']:/^es/i.test(l)?['Cargando las lecciones','No se han cargado las lecciones. Comprueba tu conexión.','Volver a intentar']:['Loading lessons','Could not load lessons. Check your connection.','Try again']
+ view.lang=l
+ const packs=[{"file":"./bay-72d62b027e49d50c.bin","type":"style","size":342019,"sha":"72d62b027e49d50cace8e0e530facbb8e1dcc4f69e4c7942f6267fdbbf253dfa"},{"file":"./course-80f4f7a0c819e78f.bin","type":"script","size":7966922,"sha":"80f4f7a0c819e78fc37c8d876733e8854d089589c01506f3e8d6c6a01fd48bd2"},{"file":"./nora-f6312d419d8825e0.bin","type":"script","size":139463,"sha":"f6312d419d8825e06c0557d393909e3042968d4e20dd229ffa0f1a16c837d86f"},{"file":"./lessons-b2deed2df405a07f.bin","type":"script","size":5695870,"sha":"b2deed2df405a07fb5abd5e9ddecbc7ed3f5bbfec29c7c3d943e84cf62befa79"},{"file":"./bay-61dea4142cfd6bb7.bin","type":"script","size":3892523,"sha":"61dea4142cfd6bb73502940bea0dbca826396d9358f454ec26fa679fdd0c79af"}]
+ const total=packs.reduce((acc,p)=>acc+p.size,0)
+ let loaded=0,last=-1
+ function update(n){
+  loaded+=n
+  const p=Math.min(100,Math.floor(loaded*100/total))
+  if(p===last)return
+  last=p
+  view.querySelector('p').textContent=labels[0]+'… '+p+'%'
+  view.style.setProperty('--bay-progress',p+'%')
+ }
+ update(0)
+ async function load(pack){
+  const res=await fetch(pack.file)
+  if(!res.ok)throw Error('Missing '+pack.file)
+  let buf
+  if(res.body?.getReader){
+   const reader=res.body.getReader()
+   buf=new Uint8Array(pack.size)
+   let pos=0
+   for(;;){
+    const {value,done}=await reader.read()
+    if(done)break
+    buf.set(value,pos);pos+=value.byteLength;update(value.byteLength)
+   }
+   if(pos!==pack.size)throw Error('Incomplete file')
+  }else{
+   buf=new Uint8Array(await res.arrayBuffer());update(buf.length)
+  }
+  const digest=await crypto.subtle.digest('SHA-256',buf)
+  if(Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')!==pack.sha)throw Error('File changed')
+  return buf
+ }
+ try{
+  const parts=await Promise.all(packs.map(load))
+  for(let i=0;i<parts.length;i++){
+   const el=document.createElement(packs[i].type)
+   el.textContent=new TextDecoder().decode(fflate.gunzipSync(parts[i]))
+   document.head.append(el)
+   if(el.tagName==='SCRIPT')el.remove()
+  }
+  if(!document.querySelector('#main > *'))throw Error('App did not start')
+  view.remove()
+ }catch(err){
+  console.warn('Nora Bay startup',err)
+  view.querySelector('i').hidden=true
+  view.querySelector('p').textContent=labels[1]
+  const link=view.querySelector('a')
+  link.textContent=labels[2];link.hidden=false
+ }
+})()
+</script></body></html>
